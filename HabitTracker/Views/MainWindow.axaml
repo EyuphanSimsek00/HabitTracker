@@ -1,0 +1,406 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:HabitTracker.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:models="clr-namespace:HabitTracker.Models"
+        mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="750"
+        x:Class="HabitTracker.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        x:Name="Root"
+        Icon="/Assets/avalonia-logo.ico"
+        Title="KendiniKontrol"
+        Width="1100" Height="750"
+        WindowStartupLocation="CenterScreen"
+        TransparencyLevelHint="AcrylicBlur"
+        Background="Transparent"
+        ExtendClientAreaToDecorationsHint="True">
+
+	<Window.Resources>
+		<SolidColorBrush x:Key="DarkPanelBrush" Color="#CC1E1E2E"/>
+		<SolidColorBrush x:Key="LightPanelBrush" Color="#F5F7FA"/>
+		<SolidColorBrush x:Key="AccentBrush" Color="#6C63FF"/>
+	</Window.Resources>
+
+	<Window.Styles>
+		<Style Selector="CheckBox">
+			<Setter Property="CornerRadius" Value="12"/>
+		</Style>
+		<!-- Add Button Hover Effect -->
+		<Style Selector="Button.emoji:pointerover ContentPresenter">
+			<Setter Property="RenderTransform" Value="scale(1.2)"/>
+		</Style>
+		<Style Selector="Button.emoji ContentPresenter">
+			<Setter Property="Transitions">
+				<Transitions>
+					<TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.1"/>
+				</Transitions>
+			</Setter>
+		</Style>
+
+		<!-- Flyout Styling -->
+		<Style Selector="FlyoutPresenter">
+			<Setter Property="Background" Value="#1E1E2E"/>
+			<Setter Property="Padding" Value="0"/>
+			<Setter Property="CornerRadius" Value="12"/>
+			<Setter Property="BorderThickness" Value="1"/>
+			<Setter Property="BorderBrush" Value="#333"/>
+		</Style>
+	</Window.Styles>
+
+	<Grid ColumnDefinitions="320, *">
+
+		<!-- LEFT PANEL: HABIT HUB (Dark Theme) -->
+		<Border Grid.Column="0" Background="{DynamicResource DarkPanelBrush}">
+			<Grid RowDefinitions="Auto, Auto, *, Auto" Margin="25">
+
+				<!-- Logo -->
+				<StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" Margin="0,10,0,30">
+					<TextBlock Text="🟣" FontSize="26"/>
+					<StackPanel>
+						<TextBlock Text="HabitTracker" Foreground="White" FontWeight="Bold" FontSize="20"/>
+						<TextBlock Text="Habit Hub" Foreground="#888" FontSize="12"/>
+					</StackPanel>
+				</StackPanel>
+
+				<!-- Gamification Card [FIXED LAYOUT] -->
+				<Border Grid.Row="1" Background="#30FFFFFF" CornerRadius="16" Padding="20" Margin="0,0,0,30"
+                         BoxShadow="0 4 15 0 #20000000">
+					<Grid RowDefinitions="Auto, Auto, Auto">
+						<!-- Row 0: Level -->
+						<StackPanel Grid.Row="0" Margin="0,0,0,15">
+							<TextBlock Text="LEVEL" Foreground="#AAA" FontSize="11" FontWeight="Bold"/>
+							<TextBlock Text="{Binding UserStats.Level}" Foreground="White" FontSize="32" FontWeight="Bold" LineHeight="32"/>
+						</StackPanel>
+
+						<!-- Row 1: XP Bar -->
+						<StackPanel Grid.Row="1" Spacing="5" Margin="0,0,0,15">
+							<Grid ColumnDefinitions="*, Auto">
+								<TextBlock Text="XP Progress" Foreground="#AAA" FontSize="11"/>
+								<TextBlock Grid.Column="1" Foreground="White" FontSize="11">
+									<Run Text="{Binding UserStats.CurrentXP}"/>
+									<Run Text="/ 100"/>
+								</TextBlock>
+							</Grid>
+							<ProgressBar Value="{Binding UserStats.CurrentXP}" Maximum="100" Height="6" CornerRadius="3"
+										 Foreground="#FFD700" Background="#40000000"/>
+						</StackPanel>
+
+						<!-- Row 2: Stats Grid -->
+						<Grid Grid.Row="2" ColumnDefinitions="*, *">
+							<StackPanel Grid.Column="0">
+								<TextBlock Text="{Binding UserStats.Health, StringFormat='❤️ {0}%'}"
+										   Foreground="#FF6B6B" FontWeight="SemiBold"/>
+							</StackPanel>
+							<StackPanel Grid.Column="1" HorizontalAlignment="Right">
+								<TextBlock Text="🔥 3 Streak" Foreground="#FFA500" FontWeight="SemiBold"/>
+							</StackPanel>
+						</Grid>
+					</Grid>
+				</Border>
+
+				<!-- Daily Habits List -->
+				<Grid Grid.Row="2" RowDefinitions="Auto, *">
+					<TextBlock Grid.Row="0" Text="DAILY HABITS" Foreground="#666" FontWeight="Bold" FontSize="11" Margin="0,0,0,15"/>
+					<ScrollViewer Grid.Row="1">
+						<ItemsControl ItemsSource="{Binding Habits}">
+							<ItemsControl.ItemTemplate>
+								<DataTemplate DataType="models:TaskItem">
+									<Border Background="#15FFFFFF" CornerRadius="10" Padding="12" Margin="0,0,0,10">
+										<Grid ColumnDefinitions="Auto, *, Auto">
+											<CheckBox IsChecked="{Binding IsCompleted}"
+													  Command="{Binding #Root.((vm:MainWindowViewModel)DataContext).ToggleTaskCommand}"
+													  CommandParameter="{Binding .}"
+													  VerticalAlignment="Center"/>
+											<TextBlock Grid.Column="1" Text="{Binding Title}" Foreground="White"
+													   VerticalAlignment="Center" Margin="10,0,0,0"/>
+
+											<Button Grid.Column="2"
+												   Command="{Binding #Root.((vm:MainWindowViewModel)DataContext).DeleteHabitCommand}"
+												   CommandParameter="{Binding .}"
+												   Background="Transparent" Padding="5">
+												<TextBlock Text="✕" Foreground="#50FFFFFF" FontSize="10"/>
+											</Button>
+										</Grid>
+									</Border>
+								</DataTemplate>
+							</ItemsControl.ItemTemplate>
+						</ItemsControl>
+					</ScrollViewer>
+				</Grid>
+
+				<!-- Add Habit Area [NEW] -->
+				<StackPanel Grid.Row="3" Margin="0,15,0,0">
+					<!-- Rich Emoji Picker & Input -->
+					<Grid ColumnDefinitions="Auto, *, Auto">
+
+						<!-- Emoji Picker Button -->
+						<Button Grid.Column="0" Background="Transparent"
+                                CornerRadius="8" Width="35" Height="35" Margin="0,0,5,0"
+                                Padding="0">
+							<TextBlock Text="☺" Foreground="#AAA" FontSize="24"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+							<Button.Flyout>
+								<Flyout Placement="Top" ShowMode="TransientWithDismissOnPointerMoveAway">
+									<Border Width="280" Height="300" Background="#1E1E2E" CornerRadius="0">
+										<TabControl Margin="-10">
+											<TabItem Header="🌟" FontSize="16">
+												<ScrollViewer>
+													<WrapPanel>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="💧" Content="💧" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="📚" Content="📚" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="🏃" Content="🏃" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="🧘" Content="🧘" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="💻" Content="💻" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="🏋️" Content="🏋️" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="💊" Content="💊" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="🥗" Content="🥗" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="🛌" Content="🛌" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="🧹" Content="🧹" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="🚶" Content="🚶" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="🥪" Content="🥪" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="🥛" Content="🥛" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="🧠" Content="🧠" Background="Transparent" Padding="8" FontSize="16"/>
+													</WrapPanel>
+												</ScrollViewer>
+											</TabItem>
+											<TabItem Header="⚽" FontSize="16">
+												<ScrollViewer>
+													<WrapPanel>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="🎨" Content="🎨" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="🎸" Content="🎸" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="🎮" Content="🎮" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="🚴" Content="🚴" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="🏊" Content="🏊" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="🤸" Content="🤸" Background="Transparent" Padding="8" FontSize="16"/>
+													</WrapPanel>
+												</ScrollViewer>
+											</TabItem>
+											<TabItem Header="🧸" FontSize="16">
+												<ScrollViewer>
+													<WrapPanel>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="🖊️" Content="🖊️" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="📝" Content="📝" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="💰" Content="💰" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="🛒" Content="🛒" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="🎁" Content="🎁" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="🔨" Content="🔨" Background="Transparent" Padding="8" FontSize="16"/>
+													</WrapPanel>
+												</ScrollViewer>
+											</TabItem>
+											<TabItem Header="💟" FontSize="16">
+												<ScrollViewer>
+													<WrapPanel>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="✅" Content="✅" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="❌" Content="❌" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="❤️" Content="❤️" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="🔥" Content="🔥" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="⭐" Content="⭐" Background="Transparent" Padding="8" FontSize="16"/>
+														<Button Classes="emoji" Command="{Binding AppendEmojiCommand}" CommandParameter="💯" Content="💯" Background="Transparent" Padding="8" FontSize="16"/>
+													</WrapPanel>
+												</ScrollViewer>
+											</TabItem>
+										</TabControl>
+									</Border>
+								</Flyout>
+							</Button.Flyout>
+						</Button>
+
+						<TextBox Grid.Column="1" Text="{Binding NewHabitTitle}" Watermark="New Habit..."
+         BorderThickness="0" CornerRadius="8" Height="35"
+         Foreground="White" CaretBrush="White" VerticalContentAlignment="Center">
+
+							<TextBox.Resources>
+								<SolidColorBrush x:Key="TextControlBackground" Color="#30000000"/>
+								<SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#40000000"/>
+								<SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#30000000"/>
+							</TextBox.Resources>
+
+						</TextBox>
+
+						<Button Grid.Column="2" Command="{Binding AddHabitCommand}"
+                                Background="#6C63FF" CornerRadius="8" Width="35" Height="35" Margin="5,0,0,0"
+                                Padding="0">
+							<TextBlock Text="+" Foreground="White" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+						</Button>
+					</Grid>
+
+					<Button Command="{Binding CloseAppCommand}"
+                            HorizontalAlignment="Stretch" Margin="0,20,0,0"
+                            Background="#FF4444" CornerRadius="8" Height="35">
+						<TextBlock Text="EXIT APP" Foreground="White" FontWeight="Bold" 
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+					</Button>
+				</StackPanel>
+			</Grid>
+		</Border>
+
+		<!-- RIGHT PANEL: TASK FLOW (Light Theme) -->
+		<Border Grid.Column="1" Background="{DynamicResource LightPanelBrush}"
+                CornerRadius="20,0,0,0" ClipToBounds="True">
+			<Grid RowDefinitions="Auto, Auto, *, Auto" Margin="40">
+
+				<!-- Header -->
+				<Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,30">
+					<StackPanel>
+						<TextBlock Text="My Task Flow" FontSize="28" FontWeight="Bold" Foreground="#333"/>
+						<TextBlock Text="{Binding Tasks.Count, StringFormat='You have {0} tasks pending'}" Foreground="#888" FontSize="14"/>
+					</StackPanel>
+
+					<!-- Moon Button Removed -->
+				</Grid>
+
+				<!-- Pomodoro Card [NEW] -->
+				<Border Grid.Row="1" Background="White" CornerRadius="16" Padding="20" Margin="0,0,0,20"
+						BoxShadow="0 4 15 0 #08000000">
+					<Grid ColumnDefinitions="Auto, *, Auto">
+						<!-- Status -->
+						<StackPanel Grid.Column="0" VerticalAlignment="Center">
+							<TextBlock Text="{Binding PomodoroPhase}" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" FontSize="16"/>
+							<TextBlock Text="{Binding PomodoroRound}" Foreground="#888" FontSize="12"/>
+						</StackPanel>
+
+						<!-- Timer -->
+						<TextBlock Grid.Column="1" Text="{Binding PomodoroTime}"
+								   FontSize="42" FontWeight="Bold" Foreground="#333"
+								   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+						<!-- Controls -->
+						<StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+							<Button Command="{Binding TogglePomodoroCommand}"
+									Background="Transparent" Padding="5"
+									IsVisible="{Binding !IsTimerRunning}">
+								<TextBlock Text="▶️" FontSize="20"/>
+							</Button>
+							<Button Command="{Binding TogglePomodoroCommand}"
+									Background="Transparent" Padding="5"
+									IsVisible="{Binding IsTimerRunning}">
+								<TextBlock Text="⏸️" FontSize="20"/>
+							</Button>
+
+							<Button Command="{Binding NextPomodoroPhaseCommand}"
+									Background="Transparent" Padding="5">
+								<TextBlock Text="⏭️" FontSize="20"/>
+							</Button>
+
+							<Button Command="{Binding ResetPomodoroCommand}"
+									Background="Transparent" Padding="5">
+								<TextBlock Text="🔄" FontSize="20"/>
+							</Button>
+						</StackPanel>
+					</Grid>
+				</Border>
+
+				<!-- Tasks List -->
+				<ScrollViewer Grid.Row="2">
+					<ItemsControl ItemsSource="{Binding Tasks}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate DataType="models:TaskItem">
+								<Border Background="White" CornerRadius="12" Padding="20" Margin="0,0,5,15"
+                                        BoxShadow="0 4 12 0 #08000000">
+									<Grid ColumnDefinitions="Auto, *, Auto">
+										<CheckBox IsChecked="{Binding IsCompleted}"
+                                                  Command="{Binding #Root.((vm:MainWindowViewModel)DataContext).ToggleTaskCommand}"
+                                                  CommandParameter="{Binding .}"
+                                                  VerticalAlignment="Center">
+											<CheckBox.RenderTransform>
+												<ScaleTransform ScaleX="1.2" ScaleY="1.2"/>
+											</CheckBox.RenderTransform>
+										</CheckBox>
+
+										<StackPanel Grid.Column="1" Margin="15,0" VerticalAlignment="Center">
+											<TextBlock Text="{Binding Title}"
+                                                       TextDecorations="{Binding IsCompleted, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                       Foreground="#333" FontWeight="SemiBold" FontSize="15"/>
+											<StackPanel Orientation="Horizontal" Spacing="5">
+												<!-- Priority Indicator -->
+												<Border CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
+													<Border.Styles>
+														<Style Selector="Border[Tag=High]">
+															<Setter Property="Background" Value="#FFE5E5"/>
+														</Style>
+														<Style Selector="Border[Tag=Medium]">
+															<Setter Property="Background" Value="#FFF4E5"/>
+														</Style>
+														<Style Selector="Border[Tag=Low]">
+															<Setter Property="Background" Value="#E5F9F6"/>
+														</Style>
+													</Border.Styles>
+													<Border.Tag>
+														<Binding Path="Priority"/>
+													</Border.Tag>
+
+													<TextBlock Text="{Binding Priority}" FontSize="10" FontWeight="Bold">
+														<TextBlock.Styles>
+															<Style Selector="TextBlock[Tag=High]">
+																<Setter Property="Foreground" Value="#D32F2F"/>
+															</Style>
+															<Style Selector="TextBlock[Tag=Medium]">
+																<Setter Property="Foreground" Value="#FFA000"/>
+															</Style>
+															<Style Selector="TextBlock[Tag=Low]">
+																<Setter Property="Foreground" Value="#00796B"/>
+															</Style>
+														</TextBlock.Styles>
+														<TextBlock.Tag>
+															<Binding Path="Priority"/>
+														</TextBlock.Tag>
+													</TextBlock>
+												</Border>
+											</StackPanel>
+										</StackPanel>
+
+										<Button Grid.Column="2"
+                                                Command="{Binding #Root.((vm:MainWindowViewModel)DataContext).DeleteTaskCommand}"
+                                                CommandParameter="{Binding .}"
+                                                Background="#FFF0F0" CornerRadius="8" Padding="10">
+											<TextBlock Text="🗑" Foreground="#FF6B6B"/>
+										</Button>
+									</Grid>
+								</Border>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</ScrollViewer>
+
+				<!-- Add Task Bar [UPDATED] -->
+				<Border Grid.Row="3" Background="White" CornerRadius="16" Padding="10" Margin="0,20,0,0"
+                        BoxShadow="0 5 20 0 #10000000">
+					<Grid ColumnDefinitions="Auto, *, Auto">
+
+						<!-- Priority Selector -->
+						<ComboBox ItemsSource="{Binding Priorities}"
+								  SelectedItem="{Binding NewTaskPriority}"
+								  BorderThickness="0" Background="Transparent"
+								  VerticalAlignment="Center" Width="100" Margin="5,0">
+							<ComboBox.ItemTemplate>
+								<DataTemplate>
+									<TextBlock Text="{Binding}" FontWeight="Medium"/>
+								</DataTemplate>
+							</ComboBox.ItemTemplate>
+						</ComboBox>
+
+						<TextBox Grid.Column="1" Text="{Binding NewTaskTitle}"
+								 Watermark="What needs to be done?"
+								 BorderThickness="0" Background="Transparent"
+								 Foreground="#333333" CaretBrush="Black"
+								 Height="40" VerticalContentAlignment="Center"
+								 FontSize="14" Margin="10,0">
+							<TextBox.KeyBindings>
+								<KeyBinding Gesture="Enter" Command="{Binding AddTaskCommand}"/>
+							</TextBox.KeyBindings>
+						</TextBox>
+
+						<Button Grid.Column="2" Command="{Binding AddTaskCommand}"
+								Background="{DynamicResource AccentBrush}" CornerRadius="12" Width="40" Height="40">
+							<TextBlock Text="+" Foreground="White" FontSize="22" FontWeight="Bold"
+									   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+						</Button>
+					</Grid>
+				</Border>
+			</Grid>
+		</Border>
+
+	</Grid>
+</Window>

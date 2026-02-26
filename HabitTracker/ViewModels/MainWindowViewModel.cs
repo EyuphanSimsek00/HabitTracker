@@ -1,0 +1,351 @@
+﻿using HabitTracker.Data;
+using HabitTracker.Models;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Styling;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.ObjectModel;
+using System.Linq;
+using Avalonia.Threading;
+
+namespace HabitTracker.ViewModels;
+
+public enum PomodoroPhaseState
+{
+    Work,
+    ShortBreak,
+    LongBreak
+}
+
+public partial class MainWindowViewModel : ViewModelBase
+{
+    private readonly HabitTrackerDbContext _context;
+
+    // --- TEMEL LİSTELER ---
+    [ObservableProperty]
+    private ObservableCollection<TaskItem> _tasks = new();
+
+    [ObservableProperty]
+    private ObservableCollection<TaskItem> _habits = new();
+
+    // --- YENİ VERİ GİRİŞ ALANLARI ---
+    [ObservableProperty]
+    private string _newTaskTitle = string.Empty;
+
+    [ObservableProperty]
+    private string _newHabitTitle = string.Empty;
+
+    [ObservableProperty]
+    private TaskPriority _newTaskPriority = TaskPriority.Medium;
+
+    // --- KULLANICI İSTATİSTİKLERİ ---
+    [ObservableProperty]
+    private UserStats _userStats;
+
+    // --- POMODORO ---
+    private DispatcherTimer _timer;
+    private TimeSpan _timeLeft;
+    private PomodoroPhaseState _currentPhaseState;
+    private int _currentRound;
+
+    [ObservableProperty]
+    private string _pomodoroTime = "25:00";
+
+    [ObservableProperty]
+    private string _pomodoroPhase = "Focus Time";
+
+    [ObservableProperty]
+    private string _pomodoroRound = "Round 1/4";
+
+    [ObservableProperty]
+    private bool _isTimerRunning = false;
+
+
+    // Helper for ComboBox binding (Priority Listesi)
+    public TaskPriority[] Priorities { get; } = (TaskPriority[])Enum.GetValues(typeof(TaskPriority));
+
+    public MainWindowViewModel()
+    {
+        _context = new HabitTrackerDbContext();
+        LoadData();
+
+        // Initialize Pomodoro Timer
+        _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _timer.Tick += OnTimerTick;
+        ResetPomodoro(); // Initialize state to default
+    }
+
+    private void LoadData()
+    {
+        UserStats = _context.UserStats.FirstOrDefault() ?? new UserStats();
+
+        // Load Tasks (Sadece görevler, alışkanlıklar değil)
+        var tasksList = _context.Tasks.Where(t => !t.IsHabit).OrderBy(t => t.IsCompleted).ThenBy(t => t.DueDate).ToList();
+        Tasks = new ObservableCollection<TaskItem>(tasksList);
+
+        // Load Habits (Sadece alışkanlıklar)
+        var habitsList = _context.Tasks.Where(t => t.IsHabit).OrderBy(t => t.IsCompleted).ThenBy(t => t.DueDate).ToList();
+        // Check for Daily Reset on Habits
+        bool changesMade = false;
+        foreach (var habit in habitsList)
+        {
+            if (habit.DueDate.Date < DateTime.Now.Date)
+            {
+                habit.IsCompleted = false; // Reset for new day
+                habit.DueDate = DateTime.Now; // Update last touched
+                changesMade = true;
+            }
+        }
+
+        if (changesMade)
+        {
+            _context.SaveChanges();
+        }
+
+        Habits = new ObservableCollection<TaskItem>(habitsList);
+
+        // Eğer hiç alışkanlık yoksa veritabanına örnek veri ekle
+        if (!habitsList.Any() && !_context.Tasks.Any(t => t.IsHabit))
+        {
+            var initialHabits = new[]
+            {
+                new TaskItem { Title = "Drink Water 💧", Priority = TaskPriority.High, IsHabit = true },
+                new TaskItem { Title = "Read Book 📖", Priority = TaskPriority.Medium, IsHabit = true },
+                new TaskItem { Title = "Code 1 Hour 💻", Priority = TaskPriority.High, IsHabit = true },
+                new TaskItem { Title = "Meditate 🧘", Priority = TaskPriority.Low, IsHabit = true }
+             };
+
+            _context.Tasks.AddRange(initialHabits);
+            _context.SaveChanges();
+
+            foreach (var h in initialHabits) Habits.Add(h);
+        }
+    }
+
+    [RelayCommand]
+    public void CloseApp()
+    {
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            desktop.Shutdown();
+        }
+    }
+
+    [RelayCommand]
+    public void AddTask()
+    {
+        if (string.IsNullOrWhiteSpace(NewTaskTitle)) return;
+
+        var newTask = new TaskItem
+        {
+            Title = NewTaskTitle,
+            DueDate = DateTime.Now,
+            IsCompleted = false,
+            Priority = NewTaskPriority,
+            IsHabit = false
+        };
+
+        _context.Tasks.Add(newTask);
+        _context.SaveChanges();
+        Tasks.Insert(0, newTask);
+
+        NewTaskTitle = string.Empty;
+        NewTaskPriority = TaskPriority.Medium; // Reset
+    }
+
+    [RelayCommand]
+    public void AddHabit()
+    {
+        if (string.IsNullOrWhiteSpace(NewHabitTitle)) return;
+
+        var newHabit = new TaskItem
+        {
+            Title = NewHabitTitle,
+            DueDate = DateTime.Now,
+            IsCompleted = false,
+            Priority = TaskPriority.Medium,
+            IsHabit = true
+        };
+
+        _context.Tasks.Add(newHabit);
+        _context.SaveChanges();
+        Habits.Add(newHabit);
+
+        NewHabitTitle = string.Empty;
+    }
+
+    [RelayCommand]
+    public void DeleteHabit(TaskItem habit)
+    {
+        if (habit == null) return;
+        _context.Tasks.Remove(habit);
+        _context.SaveChanges();
+        Habits.Remove(habit);
+    }
+
+    [RelayCommand]
+    public void AppendEmoji(string emoji)
+    {
+        NewHabitTitle += emoji;
+    }
+
+    [RelayCommand]
+    public void ToggleTask(TaskItem task)
+    {
+        if (task == null) return;
+
+        if (task.IsCompleted)
+        {
+            AddXp(10);
+        }
+        else
+        {
+            RemoveXp(10);
+        }
+        _context.SaveChanges();
+    }
+
+    [RelayCommand]
+    public void DeleteTask(TaskItem task)
+    {
+        if (task == null) return;
+        _context.Tasks.Remove(task);
+        _context.SaveChanges();
+        Tasks.Remove(task);
+    }
+
+
+    private void AddXp(int amount)
+    {
+        UserStats.CurrentXP += amount;
+        while (UserStats.CurrentXP >= 100)
+        {
+            UserStats.CurrentXP -= 100;
+            UserStats.Level++;
+            UserStats.Health = 100;
+        }
+        _context.SaveChanges();
+        OnPropertyChanged(nameof(UserStats));
+    }
+
+    private void RemoveXp(int amount)
+    {
+        UserStats.CurrentXP -= amount;
+        if (UserStats.CurrentXP < 0)
+        {
+            if (UserStats.Level > 1)
+            {
+                UserStats.Level--;
+                UserStats.CurrentXP += 100;
+            }
+            else
+            {
+                UserStats.CurrentXP = 0;
+            }
+        }
+        _context.SaveChanges();
+        OnPropertyChanged(nameof(UserStats));
+    }
+
+    // --- POMODORO METHODS ---
+
+    private void OnTimerTick(object? sender, EventArgs e)
+    {
+        _timeLeft = _timeLeft.Subtract(TimeSpan.FromSeconds(1));
+        UpdateTimerDisplay();
+
+        if (_timeLeft.TotalSeconds <= 0)
+        {
+            _timer.Stop();
+            IsTimerRunning = false;
+            // Timer finished. User must manually trigger next phase.
+        }
+    }
+
+    private void UpdateTimerDisplay()
+    {
+        PomodoroTime = $"{_timeLeft.Minutes:D2}:{_timeLeft.Seconds:D2}";
+    }
+
+    private void UpdatePhaseDisplay()
+    {
+        switch (_currentPhaseState)
+        {
+            case PomodoroPhaseState.Work: PomodoroPhase = "Focus Time"; break;
+            case PomodoroPhaseState.ShortBreak: PomodoroPhase = "Short Break"; break;
+            case PomodoroPhaseState.LongBreak: PomodoroPhase = "Long Break"; break;
+        }
+        PomodoroRound = $"Round {_currentRound}/4";
+    }
+
+    [RelayCommand]
+    public void TogglePomodoro()
+    {
+        if (_timer.IsEnabled)
+        {
+            _timer.Stop();
+            IsTimerRunning = false;
+        }
+        else
+        {
+            if (_timeLeft.TotalSeconds > 0)
+            {
+                _timer.Start();
+                IsTimerRunning = true;
+            }
+        }
+    }
+
+    [RelayCommand]
+    public void NextPomodoroPhase()
+    {
+        _timer.Stop();
+        IsTimerRunning = false;
+
+        if (_currentPhaseState == PomodoroPhaseState.Work)
+        {
+            if (_currentRound < 4)
+            {
+                _currentPhaseState = PomodoroPhaseState.ShortBreak;
+                _timeLeft = TimeSpan.FromMinutes(5);
+            }
+            else
+            {
+                _currentPhaseState = PomodoroPhaseState.LongBreak;
+                _timeLeft = TimeSpan.FromMinutes(20);
+            }
+        }
+        else // Break (Short or Long) -> Work
+        {
+            if (_currentPhaseState == PomodoroPhaseState.LongBreak)
+            {
+                _currentRound = 1; // Reset rounds after long break
+            }
+            else
+            {
+                _currentRound++; // Increment round after short break
+            }
+
+            _currentPhaseState = PomodoroPhaseState.Work;
+            _timeLeft = TimeSpan.FromMinutes(25);
+        }
+
+        UpdateTimerDisplay();
+        UpdatePhaseDisplay();
+    }
+
+    [RelayCommand]
+    public void ResetPomodoro()
+    {
+        _timer.Stop();
+        IsTimerRunning = false;
+        _currentRound = 1;
+        _currentPhaseState = PomodoroPhaseState.Work;
+        _timeLeft = TimeSpan.FromMinutes(25);
+        UpdateTimerDisplay();
+        UpdatePhaseDisplay();
+    }
+}
