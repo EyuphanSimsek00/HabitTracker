@@ -361,3 +361,9 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Kisisel Veritabani Dosyalari (HabitTracker Verileri)
+*.db
+*.sqlite
+*.db-shm
+*.db-wal
