@@ -90,12 +90,17 @@ public partial class MainWindowViewModel : ViewModelBase
         var habitsList = _context.Tasks.Where(t => t.IsHabit).OrderBy(t => t.IsCompleted).ThenBy(t => t.DueDate).ToList();
         // Check for Daily Reset on Habits
         bool changesMade = false;
+        var today = DateTime.Today;
+        
         foreach (var habit in habitsList)
         {
-            if (habit.DueDate.Date < DateTime.Now.Date)
+            // Determine if habit was completed *today* using the HabitLogs
+            var isCompletedToday = _context.HabitLogs.Any(log => log.TaskItemId == habit.Id && log.Date.Date == today);     // hatalı blok 
+            
+            if (habit.IsCompleted != isCompletedToday)
             {
-                habit.IsCompleted = false; // Reset for new day
-                habit.DueDate = DateTime.Now; // Update last touched
+                habit.IsCompleted = isCompletedToday;
+                habit.DueDate = DateTime.Now; // Update last touched timestamp
                 changesMade = true;
             }
         }
@@ -197,13 +202,41 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         if (task == null) return;
 
-        if (task.IsCompleted)
+        if (task.IsHabit)
         {
-            AddXp(10);
+            var today = DateTime.Today;
+            if (task.IsCompleted)
+            {
+                // Toggle ON: Add a log for today if it doesn't exist
+                var existingLog = _context.HabitLogs.FirstOrDefault(log => log.TaskItemId == task.Id && log.Date.Date == today);
+                if (existingLog == null)
+                {
+                    _context.HabitLogs.Add(new HabitLog { TaskItemId = task.Id, Date = today });
+                    AddXp(10);
+                }
+            }
+            else
+            {
+                // Toggle OFF: Remove today's log if it exists
+                var existingLog = _context.HabitLogs.FirstOrDefault(log => log.TaskItemId == task.Id && log.Date.Date == today);
+                if (existingLog != null)
+                {
+                    _context.HabitLogs.Remove(existingLog);
+                    RemoveXp(10);
+                }
+            }
         }
         else
         {
-            RemoveXp(10);
+            // Regular tasks XP handling
+            if (task.IsCompleted)
+            {
+                AddXp(10);
+            }
+            else
+            {
+                RemoveXp(10);
+            }
         }
         _context.SaveChanges();
     }
