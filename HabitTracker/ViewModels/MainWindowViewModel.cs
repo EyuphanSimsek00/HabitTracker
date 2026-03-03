@@ -63,6 +63,19 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isTimerRunning = false;
 
+    // --- CHART DATA ---
+    [ObservableProperty]
+    private ObservableCollection<ChartRow> _monthlyChartData = new();
+
+    [ObservableProperty]
+    private string _currentMonthName = DateTime.Now.ToString("MMMM yyyy");
+
+    [ObservableProperty]
+    private bool _isMonthlyChartVisible = false;
+
+    [ObservableProperty]
+    private ObservableCollection<int> _monthDays = new();
+
 
     // Helper for ComboBox binding (Priority Listesi)
     public TaskPriority[] Priorities { get; } = (TaskPriority[])Enum.GetValues(typeof(TaskPriority));
@@ -95,7 +108,7 @@ public partial class MainWindowViewModel : ViewModelBase
         foreach (var habit in habitsList)
         {
             // Determine if habit was completed *today* using the HabitLogs
-            var isCompletedToday = _context.HabitLogs.Any(log => log.TaskItemId == habit.Id && log.Date.Date == today);     // hatalı blok 
+            var isCompletedToday = _context.HabitLogs.Any(log => log.TaskItemId == habit.Id && log.Date.Date == today);
             
             if (habit.IsCompleted != isCompletedToday)
             {
@@ -380,5 +393,74 @@ public partial class MainWindowViewModel : ViewModelBase
         _timeLeft = TimeSpan.FromMinutes(25);
         UpdateTimerDisplay();
         UpdatePhaseDisplay();
+    }
+
+    // --- MONTHLY CHART METHODS ---
+    [RelayCommand]
+    public void OpenMonthlyChart()
+    {
+        GenerateMonthlyChart();
+        IsMonthlyChartVisible = true;
+    }
+
+    [RelayCommand]
+    public void CloseMonthlyChart()
+    {
+        IsMonthlyChartVisible = false;
+    }
+
+    private void GenerateMonthlyChart()
+    {
+        MonthlyChartData.Clear();
+        MonthDays.Clear();
+        CurrentMonthName = DateTime.Now.ToString("MMMM yyyy");
+
+        int year = DateTime.Now.Year;
+        int month = DateTime.Now.Month;
+        int daysInMonth = DateTime.DaysInMonth(year, month);
+        
+        for (int i = 1; i <= daysInMonth; i++)
+        {
+            MonthDays.Add(i);
+        }
+
+        var currentMonthLogs = _context.HabitLogs
+            .Where(l => l.Date.Year == year && l.Date.Month == month)
+            .ToList();
+
+        var habitsList = _context.Tasks.Where(t => t.IsHabit).ToList();
+
+        foreach (var habit in habitsList)
+        {
+            var row = new ChartRow { HabitTitle = habit.Title };
+
+            for (int day = 1; day <= daysInMonth; day++)
+            {
+                var targetDate = new DateTime(year, month, day);
+                var chartDay = new ChartDay { Day = day };
+
+                bool exists = currentMonthLogs.Any(l => l.TaskItemId == habit.Id && l.Date.Date == targetDate.Date);
+                
+                if (exists)
+                {
+                    chartDay.Emoji = "✅";
+                }
+                else
+                {
+                    if (targetDate.Date < DateTime.Today)
+                    {
+                        chartDay.Emoji = "❌";
+                    }
+                    else
+                    {
+                        chartDay.Emoji = " "; // Blank for today/future uncompleted
+                    }
+                }
+
+                row.Days.Add(chartDay);
+            }
+
+            MonthlyChartData.Add(row);
+        }
     }
 }
