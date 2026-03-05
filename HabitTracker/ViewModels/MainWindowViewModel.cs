@@ -74,9 +74,22 @@ public partial class MainWindowViewModel : ViewModelBase
     private bool _isMonthlyChartVisible = false;
 
     [ObservableProperty]
-    private ObservableCollection<int> _monthDays = new();
+    private ObservableCollection<ChartHeaderDay> _monthDays = new();
 
+    // --- CALENDAR JOURNALING ---
+    [ObservableProperty]
+    private DateTime? _selectedCalendarDate;
 
+    [ObservableProperty]
+    private string _selectedDateNote = string.Empty;
+
+    [ObservableProperty]
+    private bool _isNotePanelVisible = false;
+
+    public string FormattedSelectedDate => SelectedCalendarDate?.ToString("dd/MM/yyyy") ?? "";
+
+    // Removed partial void OnSelectedCalendarDateChanged as it will be handled by SelectDateCommand
+    
     // Helper for ComboBox binding (Priority Listesi)
     public TaskPriority[] Priorities { get; } = (TaskPriority[])Enum.GetValues(typeof(TaskPriority));
 
@@ -96,7 +109,12 @@ public partial class MainWindowViewModel : ViewModelBase
         UserStats = _context.UserStats.FirstOrDefault() ?? new UserStats();
 
         // Load Tasks (Sadece görevler, alışkanlıklar değil)
-        var tasksList = _context.Tasks.Where(t => !t.IsHabit).OrderBy(t => t.IsCompleted).ThenBy(t => t.DueDate).ToList();
+        var tasksList = _context.Tasks
+             .Where(t => !t.IsHabit)
+             .OrderBy(t => t.IsCompleted) // Önce tik atılmamış (aktif) olanlar
+             .ThenByDescending(t => t.Priority) // 2 (High) olanlar en üste çıkar!
+             .ThenBy(t => t.DueDate) // En son teslim tarihi yaklaşanlar
+             .ToList();
         Tasks = new ObservableCollection<TaskItem>(tasksList);
 
         // Load Habits (Sadece alışkanlıklar)
@@ -168,12 +186,34 @@ public partial class MainWindowViewModel : ViewModelBase
 
         _context.Tasks.Add(newTask);
         _context.SaveChanges();
-        Tasks.Insert(0, newTask);
+        LoadData(); // Reload to apply hierarchical sorting immediately
 
         NewTaskTitle = string.Empty;
         NewTaskPriority = TaskPriority.Medium; // Reset
     }
+    [RelayCommand]
+    public void SetHighPriority(TaskItem task) { ChangeTaskPriority(task, TaskPriority.High); }
 
+    [RelayCommand]
+    public void SetMediumPriority(TaskItem task) { ChangeTaskPriority(task, TaskPriority.Medium); }
+
+    [RelayCommand]
+    public void SetLowPriority(TaskItem task) { ChangeTaskPriority(task, TaskPriority.Low); }
+
+    private void ChangeTaskPriority(TaskItem task, TaskPriority priority)
+    {
+        if (task == null) return;
+
+        // Önce yerel nesneyi güncelle
+        task.Priority = priority;
+
+        // Entity Framework'e bu nesnenin değiştiğini zorla bildir
+        _context.Entry(task).State = Microsoft.EntityFrameworkCore.EntityState.Modified;
+
+        // Kaydet ve arayüzü tazelemek için LoadData çağır
+        _context.SaveChanges();
+        LoadData();
+    }
     [RelayCommand]
     public void AddHabit()
     {
@@ -418,10 +458,15 @@ public partial class MainWindowViewModel : ViewModelBase
         int year = DateTime.Now.Year;
         int month = DateTime.Now.Month;
         int daysInMonth = DateTime.DaysInMonth(year, month);
-        
+        var currentMonthNotes = _context.DailyNotes
+            .Where(n => n.Date.Year == year && n.Date.Month == month)
+            .ToList();
+
         for (int i = 1; i <= daysInMonth; i++)
         {
-            MonthDays.Add(i);
+            var date = new DateTime(year, month, i);
+            bool hasNote = currentMonthNotes.Any(n => n.Date.Date == date.Date);
+            MonthDays.Add(new ChartHeaderDay { Date = date, HasNote = hasNote });
         }
 
         var currentMonthLogs = _context.HabitLogs
@@ -462,5 +507,51 @@ public partial class MainWindowViewModel : ViewModelBase
 
             MonthlyChartData.Add(row);
         }
+    }
+
+    // --- CALENDAR JOURNALING METHODS ---
+    [RelayCommand]
+    public void SaveNote()
+    {
+        if (!SelectedCalendarDate.HasValue) return;
+
+        var targetDate = SelectedCalendarDate.Value.Date;
+        var existingNote = _context.DailyNotes.FirstOrDefault(n => n.Date.Date == targetDate);
+
+        if (existingNote != null)
+        {
+            existingNote.Content = SelectedDateNote;
+        }
+        else
+        {
+            _context.DailyNotes.Add(new DailyNote
+            {
+                Date = targetDate,
+                Content = SelectedDateNote
+            });
+        }
+
+        _context.SaveChanges();
+        IsNotePanelVisible = false;
+        
+        // Refresh the chart to update the HasNote indicators
+        GenerateMonthlyChart();
+    }
+
+    [RelayCommand]
+    public void SelectDate(DateTime date)
+    {
+        SelectedCalendarDate = date;
+        OnPropertyChanged(nameof(FormattedSelectedDate)); // Manually trigger formated date string update
+        var note = _context.DailyNotes.FirstOrDefault(n => n.Date.Date == date.Date);
+        SelectedDateNote = note?.Content ?? string.Empty;
+        IsNotePanelVisible = true;
+    }
+
+    [RelayCommand]
+    public void CloseNotePanel()
+    {
+        IsNotePanelVisible = false;
+        SelectedCalendarDate = null;
     }
 }

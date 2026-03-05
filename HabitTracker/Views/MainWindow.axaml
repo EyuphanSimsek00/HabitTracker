@@ -48,7 +48,7 @@
 		</Style>
 	</Window.Styles>
 
-	<Grid ColumnDefinitions="320, *">
+	<Grid ColumnDefinitions="320, *" Background="Transparent" PointerPressed="Window_PointerPressed">
 
 		<!-- LEFT PANEL: HABIT HUB (Dark Theme) -->
 		<Border Grid.Column="0" Background="{DynamicResource DarkPanelBrush}">
@@ -58,7 +58,7 @@
 				<StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" Margin="0,10,0,30">
 					<TextBlock Text="🟣" FontSize="26"/>
 					<StackPanel>
-						<TextBlock Text="HabitTracker" Foreground="White" FontWeight="Bold" FontSize="20"/>
+						<TextBlock Text="Obsession Beats Talent" Foreground="White" FontWeight="Bold" FontSize="20"/>
 						<TextBlock Text="Habit Hub" Foreground="#888" FontSize="12"/>
 					</StackPanel>
 				</StackPanel>
@@ -257,11 +257,13 @@
 					<!-- Moon Button Removed -->
 				</Grid>
 
-				<!-- Pomodoro Card [NEW] -->
-				<Border Grid.Row="1" Background="White" CornerRadius="16" Padding="20" Margin="0,0,0,20"
-						BoxShadow="0 4 15 0 #08000000">
-					<Grid ColumnDefinitions="Auto, *, Auto">
-						<!-- Status -->
+				<!-- Row 1: Dashboard Widgets (Pomodoro & Calendar) -->
+				<Grid Grid.Row="1" ColumnDefinitions="*, Auto" Margin="0,0,0,20">
+					<!-- Pomodoro Card -->
+					<Border Grid.Column="0" Background="White" CornerRadius="16" Padding="20" Margin="0,0,20,0"
+							BoxShadow="0 4 15 0 #08000000">
+						<Grid ColumnDefinitions="Auto, *, Auto">
+							<!-- Status -->
 						<StackPanel Grid.Column="0" VerticalAlignment="Center">
 							<TextBlock Text="{Binding PomodoroPhase}" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" FontSize="16"/>
 							<TextBlock Text="{Binding PomodoroRound}" Foreground="#888" FontSize="12"/>
@@ -297,6 +299,7 @@
 						</StackPanel>
 					</Grid>
 				</Border>
+			</Grid>
 
 				<!-- Tasks List -->
 				<ScrollViewer Grid.Row="2">
@@ -321,46 +324,52 @@
                                                        Foreground="#333" FontWeight="SemiBold" FontSize="15"/>
 											<StackPanel Orientation="Horizontal" Spacing="5">
 												<!-- Priority Indicator -->
-												<Border CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
-													<Border.Styles>
-														<Style Selector="Border[Tag=High]">
-															<Setter Property="Background" Value="#FFE5E5"/>
-														</Style>
-														<Style Selector="Border[Tag=Medium]">
-															<Setter Property="Background" Value="#FFF4E5"/>
-														</Style>
-														<Style Selector="Border[Tag=Low]">
-															<Setter Property="Background" Value="#E5F9F6"/>
-														</Style>
-													</Border.Styles>
-													<Border.Tag>
-														<Binding Path="Priority"/>
-													</Border.Tag>
-
-													<TextBlock Text="{Binding Priority}" FontSize="10" FontWeight="Bold">
-														<TextBlock.Styles>
-															<Style Selector="TextBlock[Tag=High]">
-																<Setter Property="Foreground" Value="#D32F2F"/>
+												<Button Background="Transparent" BorderThickness="0" Padding="0" Cursor="Hand" ClickMode="Press">
+													<Button.Flyout>
+														<MenuFlyout>
+															<MenuItem Header="High" Command="{Binding #Root.((vm:MainWindowViewModel)DataContext).SetHighPriorityCommand}" CommandParameter="{Binding .}" />
+															<MenuItem Header="Medium" Command="{Binding #Root.((vm:MainWindowViewModel)DataContext).SetMediumPriorityCommand}" CommandParameter="{Binding .}" />
+															<MenuItem Header="Low" Command="{Binding #Root.((vm:MainWindowViewModel)DataContext).SetLowPriorityCommand}" CommandParameter="{Binding .}" />
+														</MenuFlyout>
+													</Button.Flyout>
+													<Border CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
+														<Border.Styles>
+															<Style Selector="Border[Tag=High]">
+																<Setter Property="Background" Value="#FFE5E5"/>
 															</Style>
-															<Style Selector="TextBlock[Tag=Medium]">
-																<Setter Property="Foreground" Value="#FFA000"/>
+															<Style Selector="Border[Tag=Medium]">
+																<Setter Property="Background" Value="#FFF4E5"/>
 															</Style>
-															<Style Selector="TextBlock[Tag=Low]">
-																<Setter Property="Foreground" Value="#00796B"/>
+															<Style Selector="Border[Tag=Low]">
+																<Setter Property="Background" Value="#E5F9F6"/>
 															</Style>
-														</TextBlock.Styles>
-														<TextBlock.Tag>
+														</Border.Styles>
+														<Border.Tag>
 															<Binding Path="Priority"/>
-														</TextBlock.Tag>
-													</TextBlock>
-												</Border>
+														</Border.Tag>
+
+														<TextBlock Text="{Binding Priority}" FontSize="10" FontWeight="Bold">
+															<TextBlock.Styles>
+																<Style Selector="TextBlock[Tag=High]">
+																	<Setter Property="Foreground" Value="#D32F2F"/>
+																</Style>
+																<Style Selector="TextBlock[Tag=Medium]">
+																	<Setter Property="Foreground" Value="#FFA000"/>
+																</Style>
+																<Style Selector="TextBlock[Tag=Low]">
+																	<Setter Property="Foreground" Value="#00796B"/>
+																</Style>
+															</TextBlock.Styles>
+															<TextBlock.Tag>
+																<Binding Path="Priority"/>
+															</TextBlock.Tag>
+														</TextBlock>
+													</Border>
+												</Button>
 											</StackPanel>
 										</StackPanel>
 
-										<Button Grid.Column="2"
-                                                Command="{Binding #Root.((vm:MainWindowViewModel)DataContext).DeleteTaskCommand}"
-                                                CommandParameter="{Binding .}"
-                                                Background="#FFF0F0" CornerRadius="8" Padding="10">
+										<Button Grid.Column="2" Command="{Binding #Root.((vm:MainWindowViewModel)DataContext).DeleteTaskCommand}" CommandParameter="{Binding .}" Background="#FFF0F0" CornerRadius="8" Padding="10">
 											<TextBlock Text="🗑" Foreground="#FF6B6B"/>
 										</Button>
 									</Grid>
@@ -432,10 +441,21 @@
 										</ItemsPanelTemplate>
 									</ItemsControl.ItemsPanel>
 									<ItemsControl.ItemTemplate>
-										<DataTemplate>
-											<Border Width="40" Margin="2" Background="Transparent" Height="20">
-												<TextBlock Text="{Binding}" Foreground="Gray" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-											</Border>
+										<DataTemplate DataType="models:ChartHeaderDay">
+											<Button Command="{Binding #Root.((vm:MainWindowViewModel)DataContext).SelectDateCommand}"
+													CommandParameter="{Binding Date}"
+													Width="40" Margin="2" Background="Transparent" Height="30" Padding="0" Cursor="Hand">
+												<Grid>
+													<!-- Day Number -->
+													<TextBlock Text="{Binding DayNumber}" Foreground="Gray" FontSize="11" 
+															   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+													
+													<!-- Indicator Dot -->
+													<Ellipse Width="4" Height="4" Fill="{DynamicResource AccentBrush}" 
+															 IsVisible="{Binding HasNote}" 
+															 HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,3"/>
+												</Grid>
+											</Button>
 										</DataTemplate>
 									</ItemsControl.ItemTemplate>
 								</ItemsControl>
@@ -473,6 +493,52 @@
 					</ScrollViewer>
 				</Grid>
 			</Border>
+
+			<!-- DAILY NOTE OVERLAY [NEW] -->
+			<Border IsVisible="{Binding IsNotePanelVisible}"
+					Background="#EE1E1E2E" ZIndex="101" CornerRadius="20,0,0,0">
+				<Grid RowDefinitions="Auto, *, Auto" Margin="40">
+					<!-- Header -->
+					<Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,20">
+						<TextBlock Grid.Column="0" Text="{Binding FormattedSelectedDate, StringFormat='Notes for {0}'}" 
+                                   FontSize="24" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+						<Button Grid.Column="1" Command="{Binding CloseNotePanelCommand}" 
+                                Background="#30FFFFFF" Padding="15,8" CornerRadius="8">
+							<TextBlock Text="Close ✕" Foreground="White" FontWeight="Bold"/>
+						</Button>
+					</Grid>
+
+					<!-- Text Area -->
+					<TextBox Grid.Row="1" Text="{Binding SelectedDateNote, Mode=TwoWay}"
+                             AcceptsReturn="True" TextWrapping="Wrap"
+                             Background="White" Foreground="#2D2D2D" CaretBrush="Black"
+                             SelectionBrush="#A0C0FF"
+                             BorderThickness="0" CornerRadius="12" Padding="20" FontSize="16"
+                             Watermark="Günün notlarını buraya yaz...">
+						<TextBox.Styles>
+							<Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+								<Setter Property="Background" Value="White" />
+							</Style>
+							<Style Selector="TextBox:not(:focus) /template/ Border#PART_BorderElement">
+								<Setter Property="Background" Value="White" />
+							</Style>
+							<Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+								<Setter Property="Background" Value="White" />
+								<Setter Property="BorderBrush" Value="#7B61FF" />
+							</Style>
+						</TextBox.Styles>
+					</TextBox>
+
+					<!-- Footer / Save Button -->
+					<Button Grid.Row="2" Command="{Binding SaveNoteCommand}" 
+                            Background="{DynamicResource AccentBrush}" HorizontalAlignment="Stretch" 
+                            Margin="0,20,0,0" Padding="15" CornerRadius="12">
+						<TextBlock Text="Save Note" Foreground="White" FontWeight="Bold" FontSize="16" 
+                                   HorizontalAlignment="Center"/>
+					</Button>
+				</Grid>
+			</Border>
+
 			</Grid>
 		</Border>
 

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.ObjectModel;
 
 namespace HabitTracker.Models
@@ -12,5 +13,12 @@ namespace HabitTracker.Models
     {
         public string HabitTitle { get; set; } = string.Empty;
         public ObservableCollection<ChartDay> Days { get; set; } = new();
+    }
+
+    public class ChartHeaderDay
+    {
+        public DateTime Date { get; set; }
+        public int DayNumber => Date.Day;
+        public bool HasNote { get; set; }
     }
 }

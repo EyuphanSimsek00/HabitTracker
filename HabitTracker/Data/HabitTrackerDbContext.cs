@@ -8,6 +8,7 @@ public class HabitTrackerDbContext : DbContext
     public DbSet<TaskItem> Tasks { get; set; }
     public DbSet<UserStats> UserStats { get; set; }
     public DbSet<HabitLog> HabitLogs { get; set; }
+    public DbSet<DailyNote> DailyNotes { get; set; }
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
