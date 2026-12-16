@@ -251,7 +251,7 @@
 				<Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,30">
 					<StackPanel>
 						<TextBlock Text="My Task Flow" FontSize="28" FontWeight="Bold" Foreground="#333"/>
-						<TextBlock Text="{Binding Tasks.Count, StringFormat='You have {0} tasks pending'}" Foreground="#888" FontSize="14"/>
+						<TextBlock Text="{Binding PendingTaskCount, StringFormat='You have {0} tasks pending'}" Foreground="#888" FontSize="14"/>
 					</StackPanel>
 
 					<!-- Moon Button Removed -->

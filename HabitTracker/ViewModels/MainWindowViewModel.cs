@@ -48,6 +48,10 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     private int _currentStreak;
 
+    // Başlıktaki "bekleyen görev" sayısı; liste biten görevleri de gösterdiği için ayrı tutuyorum
+    [ObservableProperty]
+    private int _pendingTaskCount;
+
     // --- POMODORO ---
     private DispatcherTimer _timer;
     private TimeSpan _timeLeft;
@@ -119,6 +123,7 @@ public partial class MainWindowViewModel : ViewModelBase
              .ThenBy(t => t.DueDate) // En son teslim tarihi yaklaşanlar
              .ToList();
         Tasks = new ObservableCollection<TaskItem>(tasksList);
+        UpdatePendingTaskCount();
 
         // Load Habits (Sadece alışkanlıklar)
         var habitsList = _context.Tasks.Where(t => t.IsHabit).OrderBy(t => t.IsCompleted).ThenBy(t => t.DueDate).ToList();
@@ -298,6 +303,12 @@ public partial class MainWindowViewModel : ViewModelBase
         }
         _context.SaveChanges();
         if (task.IsHabit) UpdateStreak();
+        else UpdatePendingTaskCount();
+    }
+
+    private void UpdatePendingTaskCount()
+    {
+        PendingTaskCount = Tasks.Count(t => !t.IsCompleted);
     }
 
     // Seri: bugünden geriye, en az bir alışkanlığın tamamlandığı kesintisiz gün sayısı.
@@ -330,6 +341,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _context.Tasks.Remove(task);
         _context.SaveChanges();
         Tasks.Remove(task);
+        UpdatePendingTaskCount();
     }
 
 
