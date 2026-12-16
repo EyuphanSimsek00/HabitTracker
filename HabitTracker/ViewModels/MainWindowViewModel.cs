@@ -62,10 +62,10 @@ public partial class MainWindowViewModel : ViewModelBase
     private string _pomodoroTime = "25:00";
 
     [ObservableProperty]
-    private string _pomodoroPhase = "Focus Time";
+    private string _pomodoroPhase = "Odaklanma";
 
     [ObservableProperty]
-    private string _pomodoroRound = "Round 1/4";
+    private string _pomodoroRound = "Tur 1/4";
 
     [ObservableProperty]
     private bool _isTimerRunning = false;
@@ -157,10 +157,10 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             var initialHabits = new[]
             {
-                new TaskItem { Title = "Drink Water 💧", Priority = TaskPriority.High, IsHabit = true },
-                new TaskItem { Title = "Read Book 📖", Priority = TaskPriority.Medium, IsHabit = true },
-                new TaskItem { Title = "Code 1 Hour 💻", Priority = TaskPriority.High, IsHabit = true },
-                new TaskItem { Title = "Meditate 🧘", Priority = TaskPriority.Low, IsHabit = true }
+                new TaskItem { Title = "Su iç 💧", Priority = TaskPriority.High, IsHabit = true },
+                new TaskItem { Title = "Kitap oku 📖", Priority = TaskPriority.Medium, IsHabit = true },
+                new TaskItem { Title = "1 saat kod yaz 💻", Priority = TaskPriority.High, IsHabit = true },
+                new TaskItem { Title = "Meditasyon 🧘", Priority = TaskPriority.Low, IsHabit = true }
              };
 
             _context.Tasks.AddRange(initialHabits);
@@ -401,11 +401,11 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         switch (_currentPhaseState)
         {
-            case PomodoroPhaseState.Work: PomodoroPhase = "Focus Time"; break;
-            case PomodoroPhaseState.ShortBreak: PomodoroPhase = "Short Break"; break;
-            case PomodoroPhaseState.LongBreak: PomodoroPhase = "Long Break"; break;
+            case PomodoroPhaseState.Work: PomodoroPhase = "Odaklanma"; break;
+            case PomodoroPhaseState.ShortBreak: PomodoroPhase = "Kısa Mola"; break;
+            case PomodoroPhaseState.LongBreak: PomodoroPhase = "Uzun Mola"; break;
         }
-        PomodoroRound = $"Round {_currentRound}/4";
+        PomodoroRound = $"Tur {_currentRound}/4";
     }
 
     [RelayCommand]
