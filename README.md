@@ -8,7 +8,7 @@
 
 Günlük alışkanlıkları, yapılacak işleri ve odaklanma sürelerini tek pencerede toplayan bir masaüstü uygulaması. Tamamlanan her alışkanlık ve görev puan kazandırır, seviye atlatır; kesintisiz günler seri olarak sayılır. Aylık tabloda hangi gün hangi alışkanlığın yapıldığı görülür, istenen güne not eklenir.
 
-> **In English:** HabitTracker is a desktop app for daily habits, to-do tasks and focus sessions, built with Avalonia UI on .NET 8. Completing habits and tasks earns XP and levels, consecutive active days are tracked as a streak, a Pomodoro timer runs focus and break rounds, and a monthly grid shows which habit was done on which day, with a note attached to any day. Data is stored locally in SQL Server LocalDB through Entity Framework Core. The interface is in English.
+> **In English:** HabitTracker is a desktop app for daily habits, to-do tasks and focus sessions, built with Avalonia UI on .NET 8. Completing habits and tasks earns XP and levels, consecutive active days are tracked as a streak, a Pomodoro timer runs focus and break rounds, and a monthly grid shows which habit was done on which day, with a note attached to any day. Data is stored locally in SQL Server LocalDB through Entity Framework Core. The interface text is in English; dates follow the system language.
 
 <p align="center">
   <img src="docs/ekranlar/ana-ekran.png" width="720" alt="Ana ekran: alışkanlıklar, seviye kartı, Pomodoro ve görevler">

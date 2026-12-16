@@ -246,6 +246,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _context.Tasks.Remove(habit);
         _context.SaveChanges();
         Habits.Remove(habit);
+        UpdateStreak();
     }
 
     [RelayCommand]
@@ -302,9 +303,12 @@ public partial class MainWindowViewModel : ViewModelBase
     // Seri: bugünden geriye, en az bir alışkanlığın tamamlandığı kesintisiz gün sayısı.
     // Bugün henüz bir şey işaretlenmediyse seriyi bozmuyorum, dünden saymaya başlıyorum;
     // yoksa gün içinde uygulamayı her açışta seri sıfır görünürdü.
+    // Silinen alışkanlığın kayıtları tabloda kalıyor; aylık tabloyla tutarlı olsun diye onları saymıyorum.
     private void UpdateStreak()
     {
+        var habitIds = _context.Tasks.Where(t => t.IsHabit).Select(t => t.Id);
         var days = _context.HabitLogs
+            .Where(l => habitIds.Contains(l.TaskItemId))
             .Select(l => l.Date.Date)
             .Distinct()
             .ToHashSet();
