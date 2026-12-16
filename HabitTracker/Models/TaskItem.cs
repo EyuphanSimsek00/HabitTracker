@@ -1,4 +1,4 @@
-using System;
+ï»¿using System;
 using System.ComponentModel.DataAnnotations;
 
 namespace HabitTracker.Models;
@@ -10,12 +10,12 @@ public class TaskItem
     public bool IsCompleted { get; set; }
     public DateTime DueDate { get; set; } = DateTime.Now;
 
-    // --- AŞAĞIDAKİ İKİ SATIRI KESİN EKLE ---
-    public bool IsHabit { get; set; } = false; // Alışkanlık mı Görev mi ayrımı için
+    // GÃ¶revler ve alÄ±ÅŸkanlÄ±klar aynÄ± tabloda duruyor; ayrÄ± tablo aÃ§mak yerine bu bayrakla ayÄ±rÄ±yorum
+    public bool IsHabit { get; set; } = false;
     public TaskPriority Priority { get; set; } = TaskPriority.Medium;
 }
 
-// Enum'ı da buraya (sınıfın dışına ama aynı dosyanın içine) ekleyebilirsin:
+// SÄ±ralama bu deÄŸerlere gÃ¶re yapÄ±lÄ±yor (High en Ã¼stte), o yÃ¼zden sÄ±rasÄ± Ã¶nemli
 public enum TaskPriority
 {
     Low,
