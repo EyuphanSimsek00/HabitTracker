@@ -6,17 +6,13 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <ApplicationIcon>Assets\habittracker.ico</ApplicationIcon>
-    <AssemblyName>KendiniKontrol</AssemblyName>
 	  <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
   </PropertyGroup>
 
   <ItemGroup>
     <Folder Include="Models\" />
+    <!-- Simge de Assets içinde; hem exe'nin simgesi hem pencerenin simgesi aynı dosyadan geliyor -->
     <AvaloniaResource Include="Assets\**" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Content Include="Assets\habittracker.ico" />
   </ItemGroup>
 
   <ItemGroup>
