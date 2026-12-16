@@ -1,4 +1,4 @@
-using Avalonia.Controls;
+ï»¿using Avalonia.Controls;
 using Avalonia.Input;
 
 
@@ -21,15 +21,15 @@ public partial class MainWindow : Window
     }
     private void PriorityBorder_PointerPressed(object? sender, Avalonia.Input.PointerPressedEventArgs e)
     {
-        // Sadece SOL TIKA basýldýysa çalýþýr
+        // Sadece SOL TIKA basÄ±ldÄ±ysa Ã§alÄ±ÅŸÄ±r
         if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
             if (sender is Avalonia.Controls.Control control)
             {
-                // Menüyü zorla ekranda göster
+                // MenÃ¼yÃ¼ zorla ekranda gÃ¶ster
                 Avalonia.Controls.Primitives.FlyoutBase.ShowAttachedFlyout(control);
 
-                // Týklamanýn arkadaki listeye kaçmasýný engelle! (SÝHÝRLÝ KOD)
+                // TÄ±klama arkadaki listeye geÃ§mesin diye olayÄ± burada durduruyorum
                 e.Handled = true;
             }
         }

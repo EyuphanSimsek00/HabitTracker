@@ -4,12 +4,13 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:models="clr-namespace:HabitTracker.Models"
+        xmlns:conv="using:HabitTracker.Converters"
         mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="750"
         x:Class="HabitTracker.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         x:Name="Root"
-        Icon="/Assets/avalonia-logo.ico"
-        Title="KendiniKontrol"
+        Icon="/Assets/habittracker.ico"
+        Title="HabitTracker"
         Width="1100" Height="750"
         WindowStartupLocation="CenterScreen"
         TransparencyLevelHint="AcrylicBlur"
@@ -20,6 +21,7 @@
 		<SolidColorBrush x:Key="DarkPanelBrush" Color="#CC1E1E2E"/>
 		<SolidColorBrush x:Key="LightPanelBrush" Color="#F5F7FA"/>
 		<SolidColorBrush x:Key="AccentBrush" Color="#6C63FF"/>
+		<conv:PriorityConverter x:Key="PriorityConverter"/>
 	</Window.Resources>
 
 	<Window.Styles>
@@ -69,14 +71,14 @@
 					<Grid RowDefinitions="Auto, Auto, Auto">
 						<!-- Row 0: Level -->
 						<StackPanel Grid.Row="0" Margin="0,0,0,15">
-							<TextBlock Text="LEVEL" Foreground="#AAA" FontSize="11" FontWeight="Bold"/>
+							<TextBlock Text="SEVİYE" Foreground="#AAA" FontSize="11" FontWeight="Bold"/>
 							<TextBlock Text="{Binding UserStats.Level}" Foreground="White" FontSize="32" FontWeight="Bold" LineHeight="32"/>
 						</StackPanel>
 
 						<!-- Row 1: XP Bar -->
 						<StackPanel Grid.Row="1" Spacing="5" Margin="0,0,0,15">
 							<Grid ColumnDefinitions="*, Auto">
-								<TextBlock Text="XP Progress" Foreground="#AAA" FontSize="11"/>
+								<TextBlock Text="XP İlerlemesi" Foreground="#AAA" FontSize="11"/>
 								<TextBlock Grid.Column="1" Foreground="White" FontSize="11">
 									<Run Text="{Binding UserStats.CurrentXP}"/>
 									<Run Text="/ 100"/>
@@ -93,7 +95,7 @@
 										   Foreground="#FF6B6B" FontWeight="SemiBold"/>
 							</StackPanel>
 							<StackPanel Grid.Column="1" HorizontalAlignment="Right">
-								<TextBlock Text="🔥 3 Streak" Foreground="#FFA500" FontWeight="SemiBold"/>
+								<TextBlock Text="{Binding CurrentStreak, StringFormat='🔥 {0} gün seri'}" Foreground="#FFA500" FontWeight="SemiBold"/>
 							</StackPanel>
 						</Grid>
 					</Grid>
@@ -102,7 +104,7 @@
 				<!-- Daily Habits List -->
 				<Grid Grid.Row="2" RowDefinitions="Auto, *">
 					<Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,15">
-						<TextBlock Text="DAILY HABITS" Foreground="#666" FontWeight="Bold" FontSize="11" VerticalAlignment="Center"/>
+						<TextBlock Text="GÜNLÜK ALIŞKANLIKLAR" Foreground="#666" FontWeight="Bold" FontSize="11" VerticalAlignment="Center"/>
 						<Button Grid.Column="1" Command="{Binding OpenMonthlyChartCommand}" Background="Transparent" Padding="5,0">
 							<TextBlock Text="📅" FontSize="14"/>
 						</Button>
@@ -212,7 +214,7 @@
 							</Button.Flyout>
 						</Button>
 
-						<TextBox Grid.Column="1" Text="{Binding NewHabitTitle}" Watermark="New Habit..."
+						<TextBox Grid.Column="1" Text="{Binding NewHabitTitle}" Watermark="Yeni alışkanlık..."
          BorderThickness="0" CornerRadius="8" Height="35"
          Foreground="White" CaretBrush="White" VerticalContentAlignment="Center">
 
@@ -234,7 +236,7 @@
 					<Button Command="{Binding CloseAppCommand}"
                             HorizontalAlignment="Stretch" Margin="0,20,0,0"
                             Background="#FF4444" CornerRadius="8" Height="35">
-						<TextBlock Text="EXIT APP" Foreground="White" FontWeight="Bold" 
+						<TextBlock Text="ÇIKIŞ" Foreground="White" FontWeight="Bold" 
                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
 					</Button>
 				</StackPanel>
@@ -250,8 +252,8 @@
 				<!-- Header -->
 				<Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,30">
 					<StackPanel>
-						<TextBlock Text="My Task Flow" FontSize="28" FontWeight="Bold" Foreground="#333"/>
-						<TextBlock Text="{Binding Tasks.Count, StringFormat='You have {0} tasks pending'}" Foreground="#888" FontSize="14"/>
+						<TextBlock Text="Görevlerim" FontSize="28" FontWeight="Bold" Foreground="#333"/>
+						<TextBlock Text="{Binding PendingTaskCount, StringFormat='{}{0} bekleyen görev'}" Foreground="#888" FontSize="14"/>
 					</StackPanel>
 
 					<!-- Moon Button Removed -->
@@ -327,9 +329,9 @@
 												<Button Background="Transparent" BorderThickness="0" Padding="0" Cursor="Hand" ClickMode="Press">
 													<Button.Flyout>
 														<MenuFlyout>
-															<MenuItem Header="High" Command="{Binding #Root.((vm:MainWindowViewModel)DataContext).SetHighPriorityCommand}" CommandParameter="{Binding .}" />
-															<MenuItem Header="Medium" Command="{Binding #Root.((vm:MainWindowViewModel)DataContext).SetMediumPriorityCommand}" CommandParameter="{Binding .}" />
-															<MenuItem Header="Low" Command="{Binding #Root.((vm:MainWindowViewModel)DataContext).SetLowPriorityCommand}" CommandParameter="{Binding .}" />
+															<MenuItem Header="Yüksek" Command="{Binding #Root.((vm:MainWindowViewModel)DataContext).SetHighPriorityCommand}" CommandParameter="{Binding .}" />
+															<MenuItem Header="Orta" Command="{Binding #Root.((vm:MainWindowViewModel)DataContext).SetMediumPriorityCommand}" CommandParameter="{Binding .}" />
+															<MenuItem Header="Düşük" Command="{Binding #Root.((vm:MainWindowViewModel)DataContext).SetLowPriorityCommand}" CommandParameter="{Binding .}" />
 														</MenuFlyout>
 													</Button.Flyout>
 													<Border CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
@@ -348,7 +350,7 @@
 															<Binding Path="Priority"/>
 														</Border.Tag>
 
-														<TextBlock Text="{Binding Priority}" FontSize="10" FontWeight="Bold">
+														<TextBlock Text="{Binding Priority, Converter={StaticResource PriorityConverter}}" FontSize="10" FontWeight="Bold">
 															<TextBlock.Styles>
 																<Style Selector="TextBlock[Tag=High]">
 																	<Setter Property="Foreground" Value="#D32F2F"/>
@@ -391,13 +393,13 @@
 								  VerticalAlignment="Center" Width="100" Margin="5,0">
 							<ComboBox.ItemTemplate>
 								<DataTemplate>
-									<TextBlock Text="{Binding}" FontWeight="Medium"/>
+									<TextBlock Text="{Binding Converter={StaticResource PriorityConverter}}" FontWeight="Medium"/>
 								</DataTemplate>
 							</ComboBox.ItemTemplate>
 						</ComboBox>
 
 						<TextBox Grid.Column="1" Text="{Binding NewTaskTitle}"
-								 Watermark="What needs to be done?"
+								 Watermark="Ne yapılması gerekiyor?"
 								 BorderThickness="0" Background="Transparent"
 								 Foreground="#333333" CaretBrush="Black"
 								 Height="40" VerticalContentAlignment="Center"
@@ -424,7 +426,7 @@
 					<Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,20">
 						<TextBlock Grid.Column="0" Text="{Binding CurrentMonthName}" FontSize="24" FontWeight="Bold" Foreground="#333" VerticalAlignment="Center"/>
 						<Button Grid.Column="1" Command="{Binding CloseMonthlyChartCommand}" Background="#FFF0F0" Padding="15,8" CornerRadius="8">
-							<TextBlock Text="Close ✕" Foreground="#FF6B6B" FontWeight="Bold"/>
+							<TextBlock Text="Kapat ✕" Foreground="#FF6B6B" FontWeight="Bold"/>
 						</Button>
 					</Grid>
 
@@ -500,11 +502,11 @@
 				<Grid RowDefinitions="Auto, *, Auto" Margin="40">
 					<!-- Header -->
 					<Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,20">
-						<TextBlock Grid.Column="0" Text="{Binding FormattedSelectedDate, StringFormat='Notes for {0}'}" 
+						<TextBlock Grid.Column="0" Text="{Binding FormattedSelectedDate, StringFormat='{}{0} notu'}" 
                                    FontSize="24" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
 						<Button Grid.Column="1" Command="{Binding CloseNotePanelCommand}" 
                                 Background="#30FFFFFF" Padding="15,8" CornerRadius="8">
-							<TextBlock Text="Close ✕" Foreground="White" FontWeight="Bold"/>
+							<TextBlock Text="Kapat ✕" Foreground="White" FontWeight="Bold"/>
 						</Button>
 					</Grid>
 
@@ -533,7 +535,7 @@
 					<Button Grid.Row="2" Command="{Binding SaveNoteCommand}" 
                             Background="{DynamicResource AccentBrush}" HorizontalAlignment="Stretch" 
                             Margin="0,20,0,0" Padding="15" CornerRadius="12">
-						<TextBlock Text="Save Note" Foreground="White" FontWeight="Bold" FontSize="16" 
+						<TextBlock Text="Notu Kaydet" Foreground="White" FontWeight="Bold" FontSize="16" 
                                    HorizontalAlignment="Center"/>
 					</Button>
 				</Grid>

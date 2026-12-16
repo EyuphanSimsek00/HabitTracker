@@ -45,6 +45,13 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     private UserStats _userStats;
 
+    [ObservableProperty]
+    private int _currentStreak;
+
+    // Başlıktaki "bekleyen görev" sayısı; liste biten görevleri de gösterdiği için ayrı tutuyorum
+    [ObservableProperty]
+    private int _pendingTaskCount;
+
     // --- POMODORO ---
     private DispatcherTimer _timer;
     private TimeSpan _timeLeft;
@@ -55,10 +62,10 @@ public partial class MainWindowViewModel : ViewModelBase
     private string _pomodoroTime = "25:00";
 
     [ObservableProperty]
-    private string _pomodoroPhase = "Focus Time";
+    private string _pomodoroPhase = "Odaklanma";
 
     [ObservableProperty]
-    private string _pomodoroRound = "Round 1/4";
+    private string _pomodoroRound = "Tur 1/4";
 
     [ObservableProperty]
     private bool _isTimerRunning = false;
@@ -116,6 +123,7 @@ public partial class MainWindowViewModel : ViewModelBase
              .ThenBy(t => t.DueDate) // En son teslim tarihi yaklaşanlar
              .ToList();
         Tasks = new ObservableCollection<TaskItem>(tasksList);
+        UpdatePendingTaskCount();
 
         // Load Habits (Sadece alışkanlıklar)
         var habitsList = _context.Tasks.Where(t => t.IsHabit).OrderBy(t => t.IsCompleted).ThenBy(t => t.DueDate).ToList();
@@ -142,16 +150,17 @@ public partial class MainWindowViewModel : ViewModelBase
         }
 
         Habits = new ObservableCollection<TaskItem>(habitsList);
+        UpdateStreak();
 
         // Eğer hiç alışkanlık yoksa veritabanına örnek veri ekle
         if (!habitsList.Any() && !_context.Tasks.Any(t => t.IsHabit))
         {
             var initialHabits = new[]
             {
-                new TaskItem { Title = "Drink Water 💧", Priority = TaskPriority.High, IsHabit = true },
-                new TaskItem { Title = "Read Book 📖", Priority = TaskPriority.Medium, IsHabit = true },
-                new TaskItem { Title = "Code 1 Hour 💻", Priority = TaskPriority.High, IsHabit = true },
-                new TaskItem { Title = "Meditate 🧘", Priority = TaskPriority.Low, IsHabit = true }
+                new TaskItem { Title = "Su iç 💧", Priority = TaskPriority.High, IsHabit = true },
+                new TaskItem { Title = "Kitap oku 📖", Priority = TaskPriority.Medium, IsHabit = true },
+                new TaskItem { Title = "1 saat kod yaz 💻", Priority = TaskPriority.High, IsHabit = true },
+                new TaskItem { Title = "Meditasyon 🧘", Priority = TaskPriority.Low, IsHabit = true }
              };
 
             _context.Tasks.AddRange(initialHabits);
@@ -242,6 +251,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _context.Tasks.Remove(habit);
         _context.SaveChanges();
         Habits.Remove(habit);
+        UpdateStreak();
     }
 
     [RelayCommand]
@@ -292,6 +302,36 @@ public partial class MainWindowViewModel : ViewModelBase
             }
         }
         _context.SaveChanges();
+        if (task.IsHabit) UpdateStreak();
+        else UpdatePendingTaskCount();
+    }
+
+    private void UpdatePendingTaskCount()
+    {
+        PendingTaskCount = Tasks.Count(t => !t.IsCompleted);
+    }
+
+    // Seri: bugünden geriye, en az bir alışkanlığın tamamlandığı kesintisiz gün sayısı.
+    // Bugün henüz bir şey işaretlenmediyse seriyi bozmuyorum, dünden saymaya başlıyorum;
+    // yoksa gün içinde uygulamayı her açışta seri sıfır görünürdü.
+    // Silinen alışkanlığın kayıtları tabloda kalıyor; aylık tabloyla tutarlı olsun diye onları saymıyorum.
+    private void UpdateStreak()
+    {
+        var habitIds = _context.Tasks.Where(t => t.IsHabit).Select(t => t.Id);
+        var days = _context.HabitLogs
+            .Where(l => habitIds.Contains(l.TaskItemId))
+            .Select(l => l.Date.Date)
+            .Distinct()
+            .ToHashSet();
+
+        var day = days.Contains(DateTime.Today) ? DateTime.Today : DateTime.Today.AddDays(-1);
+        int streak = 0;
+        while (days.Contains(day))
+        {
+            streak++;
+            day = day.AddDays(-1);
+        }
+        CurrentStreak = streak;
     }
 
     [RelayCommand]
@@ -301,6 +341,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _context.Tasks.Remove(task);
         _context.SaveChanges();
         Tasks.Remove(task);
+        UpdatePendingTaskCount();
     }
 
 
@@ -360,11 +401,11 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         switch (_currentPhaseState)
         {
-            case PomodoroPhaseState.Work: PomodoroPhase = "Focus Time"; break;
-            case PomodoroPhaseState.ShortBreak: PomodoroPhase = "Short Break"; break;
-            case PomodoroPhaseState.LongBreak: PomodoroPhase = "Long Break"; break;
+            case PomodoroPhaseState.Work: PomodoroPhase = "Odaklanma"; break;
+            case PomodoroPhaseState.ShortBreak: PomodoroPhase = "Kısa Mola"; break;
+            case PomodoroPhaseState.LongBreak: PomodoroPhase = "Uzun Mola"; break;
         }
-        PomodoroRound = $"Round {_currentRound}/4";
+        PomodoroRound = $"Tur {_currentRound}/4";
     }
 
     [RelayCommand]
