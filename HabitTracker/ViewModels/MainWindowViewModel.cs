@@ -45,6 +45,9 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     private UserStats _userStats;
 
+    [ObservableProperty]
+    private int _currentStreak;
+
     // --- POMODORO ---
     private DispatcherTimer _timer;
     private TimeSpan _timeLeft;
@@ -142,6 +145,7 @@ public partial class MainWindowViewModel : ViewModelBase
         }
 
         Habits = new ObservableCollection<TaskItem>(habitsList);
+        UpdateStreak();
 
         // Eğer hiç alışkanlık yoksa veritabanına örnek veri ekle
         if (!habitsList.Any() && !_context.Tasks.Any(t => t.IsHabit))
@@ -292,6 +296,27 @@ public partial class MainWindowViewModel : ViewModelBase
             }
         }
         _context.SaveChanges();
+        if (task.IsHabit) UpdateStreak();
+    }
+
+    // Seri: bugünden geriye, en az bir alışkanlığın tamamlandığı kesintisiz gün sayısı.
+    // Bugün henüz bir şey işaretlenmediyse seriyi bozmuyorum, dünden saymaya başlıyorum;
+    // yoksa gün içinde uygulamayı her açışta seri sıfır görünürdü.
+    private void UpdateStreak()
+    {
+        var days = _context.HabitLogs
+            .Select(l => l.Date.Date)
+            .Distinct()
+            .ToHashSet();
+
+        var day = days.Contains(DateTime.Today) ? DateTime.Today : DateTime.Today.AddDays(-1);
+        int streak = 0;
+        while (days.Contains(day))
+        {
+            streak++;
+            day = day.AddDays(-1);
+        }
+        CurrentStreak = streak;
     }
 
     [RelayCommand]

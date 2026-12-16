@@ -93,7 +93,7 @@
 										   Foreground="#FF6B6B" FontWeight="SemiBold"/>
 							</StackPanel>
 							<StackPanel Grid.Column="1" HorizontalAlignment="Right">
-								<TextBlock Text="🔥 3 Streak" Foreground="#FFA500" FontWeight="SemiBold"/>
+								<TextBlock Text="{Binding CurrentStreak, StringFormat='🔥 {0} Streak'}" Foreground="#FFA500" FontWeight="SemiBold"/>
 							</StackPanel>
 						</Grid>
 					</Grid>
